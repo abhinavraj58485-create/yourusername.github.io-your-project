@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Tortoise and the Rabbit Race</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center;
+            background-color: #eef9ff;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        p {
+            color: #7f8c8d;
+            margin-top: 0;
+        }
+        #gameCanvas {
+            background-color: #87ceeb; /* Sky blue */
+            border: 4px solid #34495e;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .controls {
+            margin-top: 15px;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 4px #27ae60;
+        }
+        button:hover {
+            background-color: #27ae60;
+        }
+        button:active {
+            box-shadow: 0 2px #27ae60;
+            transform: translateY(2px);
+        }
+        #storyText {
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #34495e;
+            min-height: 27px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>The Tortoise and the Rabbit</h1>
+    <p>Slow and Steady Wins the Race!</p>
+
+    <canvas id="gameCanvas" width="800" height="400"></canvas>
+
+    <div class="controls">
+        <button id="startBtn" onclick="startRace()">Start Race</button>
+    </div>
+
+    <div id="storyText">Click "Start Race" to begin the story!</div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const storyText = document.getElementById("storyText");
+
+        // Game Variables
+        let raceActive = false;
+        let rabbit = { x: 50, y: 140, speed: 4, width: 50, height: 40, state: 'running' };
+        let tortoise = { x: 50, y: 260, speed: 0.8, width: 50, height: 35 };
+        let napTimer = 0;
+        const finishLine = 720;
+
+        // Draw Everything
+        function draw() {
+            // 1. Clear Canvas & Draw Background (Sky & Sun)
+            ctx.fillStyle = "#87ceeb";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = "#f1c40f";
+            ctx.beginPath();
+            ctx.arc(700, 60, 30, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 2. Draw Grass/Ground
+            ctx.fillStyle = "#2ecc71";
+            ctx.fillRect(0, 100, canvas.width, canvas.height - 100);
+
+            // 3. Draw Track Lanes
+            ctx.strokeStyle = "rgba(255,255,255,0.4)";
+            ctx.lineWidth = 4;
+            ctx.setLineDash([15, 15]);
+            ctx.beginPath();
+            ctx.moveTo(0, 220);
+            ctx.lineTo(canvas.width, 220);
+            ctx.stroke();
+            ctx.setLineDash([]); // Reset line dash
+
+            // 4. Draw Finish Line
+            ctx.fillStyle = "#e74c3c";
+            ctx.fillRect(finishLine, 100, 15, canvas.height - 100);
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 14px Arial";
+            ctx.fillText("FINISH", finishLine - 10, 90);
+
+            // 5. Draw Trees in Background
+            drawTree(200, 130);
+            drawTree(450, 130);
+            drawTree(600, 130);
+
+            // 6. Draw Characters
+            drawRabbit(rabbit.x, rabbit.y, rabbit.state);
+            drawTortoise(tortoise.x, tortoise.y);
+        }
+
+        // Vector Image: Tree
+        function drawTree(x, y) {
+            ctx.fillStyle = "#795548";
+            ctx.fillRect(x, y, 15, 30);
+            ctx.fillStyle = "#27ae60";
+            ctx.beginPath();
+            ctx.arc(x + 7, y - 10, 25, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Vector Image: Rabbit
+        function drawRabbit(x, y, state) {
+            ctx.save();
+            ctx.translate(x, y);
+
+            // Body
+            ctx.fillStyle = "#bdc3c7";
+            ctx.beginPath();
+            ctx.ellipse(25, 25, 20, 15, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Head
+            ctx.beginPath();
+            ctx.arc(40, 15, 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Ears
+            ctx.fillStyle = "#bdc3c7";
+            if (state === 'sleeping') {
+                // Droopy ears for sleeping
+                ctx.fillRect(25, 10, 12, 6);
+                // Draw Zzz
+                ctx.fillStyle = "#34495e";
+                ctx.font = "12px Arial";
+                ctx.fillText("Zzz...", 45, 0);
+            } else {
+                // Standing ears
+                ctx.fillRect(35, -5, 6, 15);
+                ctx.fillRect(42, -5, 6, 15);
+            }
+
+            // Tail
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(3, 22, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Eye
+            ctx.fillStyle = (state === 'sleeping') ? "#7f8c8d" : "#000000";
+            ctx.beginPath();
+            ctx.arc(43, 13, 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // Vector Image: Tortoise
+        function drawTortoise(x, y) {
+            ctx.save();
+            ctx.translate(x, y);
+
+            // Feet
+            ctx.fillStyle = "#27ae60";
+            ctx.fillRect(10, 25, 8, 12);
+            ctx.fillRect(32, 25, 8, 12);
+
+            // Shell (Body)
+            ctx.fillStyle = "#1e824c";
+            ctx.beginPath();
+            ctx.arc(25, 20, 20, Math.PI, 0);
+            ctx.fill();
+            
+            // Shell patterns
+            ctx.strokeStyle = "#145a32";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Head
+            ctx.fillStyle = "#27ae60";
+            ctx.beginPath();
+            ctx.arc(48, 15, 7, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Eye
+            ctx.fillStyle = "#000";
+            ctx.beginPath();
+            ctx.arc(50, 13, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // Main Game Loop Logic
+        function update() {
+            if (!raceActive) return;
+
+            // --- Tortoise Logic ---
+            if (tortoise.x < finishLine) {
+                tortoise.x += tortoise.speed;
+            }
+
+            // --- Rabbit Logic ---
+            if (rabbit.state === 'running') {
+                rabbit.x += rabbit.speed;
+                storyText.innerText = "The Rabbit shoots ahead effortlessly! He thinks he has already won.";
+                
+                // Rabbit stops to take a nap halfway
+                if (rabbit.x >= 350) {
+                    rabbit.state = 'sleeping';
+                }
+            } else if (rabbit.state === 'sleeping') {
+                storyText.innerText = "The Rabbit is fast asleep under a tree! Meanwhile, the Tortoise keeps moving slowly...";
+                napTimer++;
+                
+                // Wake up when Tortoise gets close to the finish line
+                if (tortoise.x >= 550) {
+                    rabbit.state = 'waking';
+                }
+            } else if (rabbit.state === 'waking') {
+                storyText.innerText = "The Rabbit wakes up and panics! The Tortoise is close to the finish line!";
+                rabbit.speed = 6; // Rabbit runs even faster now!
+                rabbit.state = 'panic-running';
+            } else if (rabbit.state === 'panic-running') {
+                if (rabbit.x < finishLine) {
+                    rabbit.x += rabbit.speed;
+                }
+            }
+
+            // --- Check Winner ---
+            if (tortoise.x >= finishLine && rabbit.x < finishLine) {
+                raceActive = false;
+                storyText.innerHTML = "🏆 <span style='color: #27ae60;'>THE TORTOISE WINS!</span> Slow and steady wins the race!";
+                document.getElementById("startBtn").innerText = "Restart Race";
+            } else if (rabbit.x >= finishLine && tortoise.x < finishLine) {
+                raceActive = false;
+                storyText.innerText = "The Rabbit won? Wait, that's not how the story goes! Try again!";
+                document.getElementById("startBtn").innerText = "Restart Race";
+            }
+        }
+
+        // Run the Application
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function startRace() {
+            // Reset positions
+            rabbit.x = 50;
+            rabbit.speed = 4;
+            rabbit.state = 'running';
+            
+            tortoise.x = 50;
+            
+            napTimer = 0;
+            raceActive = true;
+            document.getElementById("startBtn").innerText = "Racing...";
+        }
+
+        // Initialize the canvas view on load
+        draw();
+        gameLoop();
+    </script>
+</body>
+</html>
+
